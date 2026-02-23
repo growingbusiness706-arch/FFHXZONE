@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FFHXZONE | Omega Elite Store</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Ultra Motion Engines -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root { --bg: #000; --white: #fff; --green: #00ff00; --gold: #FFD700; --border: rgba(255,255,255,0.08); }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: #000; color: var(--white); overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+
+        /* PROFESSIONAL LOADER */
+        #loader { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; z-index: 9999; background: #000; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .load-info { font-family: 'Oswald'; font-size: 10px; letter-spacing: 6px; color: #444; margin-bottom: 20px; }
+        .bar-bg { width: 180px; height: 1px; background: #111; position: relative; overflow: hidden; }
+        .bar-line { position: absolute; width: 100%; height: 100%; background: #fff; left: -100%; }
+
+        /* FIXED BACKGROUND SYSTEM */
+        #mainBg { position: fixed; top: -5%; left: -5%; width: 110%; height: 110%; z-index: -1; background-size: cover; background-position: center; filter: brightness(0.35) contrast(1.1); will-change: transform; }
+        .smoke-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: url('https://www.transparenttextures.com/patterns/asfalt-dark.png'); opacity: 0.3; }
+
+        /* HEADER & ONLINE COUNT */
+        header { position: fixed; top: 0; width: 100%; padding: 15px 6%; display: flex; justify-content: space-between; align-items: center; z-index: 1000; background: rgba(0,0,0,0.8); backdrop-filter: blur(15px); border-bottom: 1px solid var(--border); opacity: 0; }
+        .logo { font-family: 'Oswald', sans-serif; font-size: 24px; letter-spacing: 5px; font-weight: 700; text-shadow: 0 0 15px rgba(255,255,255,0.2); }
+        .online-box { background: rgba(0,255,0,0.1); border: 1px solid var(--green); padding: 5px 12px; border-radius: 5px; font-size: 9px; font-weight: 900; color: var(--green); letter-spacing: 1px; display: flex; align-items: center; gap: 6px; }
+
+        /* WHITE TICKER */
+        .top-ticker { position: fixed; top: 62px; width: 100%; background: var(--white); color: #000; padding: 7px 0; z-index: 900; overflow: hidden; white-space: nowrap; font-size: 10px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; opacity: 0; }
+        .ticker-move { display: inline-block; animation: scrollText 22s linear infinite; }
+        @keyframes scrollText { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+
+        /* SALES POPUP */
+        #sales-popup { position: fixed; bottom: 30px; left: 20px; background: rgba(10,10,10,0.95); border: 1px solid var(--white); padding: 15px 22px; border-radius: 18px; display: flex; align-items: center; gap: 12px; z-index: 9999; transform: translateX(-150%); transition: 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 20px 50px #000; }
+        .popup-info b { font-size: 13px; display: block; color: #fff; }
+        .popup-info span { font-size: 11px; color: var(--green); font-weight: bold; }
+
+        /* INTRO ENGINE */
+        .intro-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; z-index: 50; pointer-events: none; display: flex; justify-content: center; align-items: center; }
+        .intro-wrap { transform: scale(0.05); opacity: 0; width: 85%; max-width: 600px; will-change: transform, opacity; }
+        .intro-wrap img { width: 100%; filter: drop-shadow(0 0 60px rgba(255,255,255,0.2)); }
+
+        .intro-spacer { height: 135vh; }
+        .container { position: relative; z-index: 100; padding-top: 100px; opacity: 0; }
+        .scene { min-height: 85vh; display: flex; justify-content: center; align-items: center; padding: 40px 5%; }
+        
+        /* 1:1 CIRCLE VIGNETTE CARDS */
+        .product-card { 
+            text-align: center; width: 480px; aspect-ratio: 1/1; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: radial-gradient(circle at center, rgba(255,255,255,0.08) 0%, transparent 75%); 
+            border: 1px solid var(--border); border-radius: 50%; backdrop-filter: blur(20px); transition: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            transform-style: preserve-3d;
+        }
+        .product-card:hover { border-color: var(--white); box-shadow: 0 0 80px rgba(255,255,255,0.05); }
+        .product-card h1 { font-family: 'Oswald'; font-size: 2.2rem; text-transform: uppercase; line-height: 1.1; margin: 25px 0; letter-spacing: 1px; }
+
+        .btn-view { background: #fff; color: #000; border: none; padding: 20px 55px; font-size: 11px; font-weight: 900; letter-spacing: 3px; cursor: pointer; text-transform: uppercase; transition: 0.3s; }
+        .btn-view:hover { background: #000; color: #fff; outline: 1px solid #fff; transform: scale(1.05); }
+
+        /* DETAILS MODAL */
+        .full-modal { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 10000; flex-direction: column; align-items: center; padding: 40px 20px; overflow-y: auto; }
+        .detail-card { width: 100%; max-width: 650px; animation: slideUp 0.4s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* VIDEO AREA */
+        .video-player { width: 100%; aspect-ratio: 16/9; background: #080808; border-radius: 15px; overflow: hidden; margin-bottom: 25px; border: 1px solid #222; }
+        .video-player iframe { width: 100%; height: 100%; border: none; }
+
+        .urgency-timer { display: flex; justify-content: space-between; align-items: center; background: rgba(255,0,0,0.1); border: 1px solid #ff3333; padding: 12px 20px; border-radius: 10px; margin-bottom: 25px; }
+        .timer-text { font-size: 11px; font-weight: 900; color: #ff3333; letter-spacing: 1px; }
+        .timer-clock { font-family: 'Oswald'; font-size: 18px; color: #fff; }
+
+        .price-tag { font-size: 55px; font-weight: 900; color: var(--gold); margin-bottom: 15px; font-style: italic; }
+        .desc-box { line-height: 1.8; color: #777; font-size: 16px; margin-bottom: 40px; padding: 25px; background: rgba(255,255,255,0.02); border-radius: 20px; white-space: pre-line; border-top: 2px solid var(--white); }
+
+        /* PAYMENT MODAL */
+        .pay-modal { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.98); z-index: 10001; justify-content: center; align-items: center; backdrop-filter: blur(20px); }
+        .pay-box { text-align: center; width: 92%; max-width: 420px; background: #050505; padding: 45px; border-radius: 35px; border: 1px solid #222; }
+        .qr-frame { background: #fff; padding: 10px; border-radius: 12px; display: inline-block; margin-bottom: 25px; }
+        .qr-frame img { width: 190px; height: 190px; display: block; }
+        
+        .upi-btn { border: 1px solid #333; padding: 18px; color: #fff; font-weight: 800; font-size: 12px; cursor: pointer; width: 100%; margin-bottom: 12px; background: none; text-transform: uppercase; letter-spacing: 2px; }
+
+        input { width: 100%; padding: 18px; background: #000; border: 1px solid #333; color: #fff; margin-bottom: 12px; text-align: center; font-weight: 700; border-radius: 15px; }
+
+        /* FOOTER */
+        .footer { padding: 100px 5% 150px; text-align: center; border-top: 1px solid #111; }
+        .social-row { display: flex; justify-content: center; gap: 50px; margin-bottom: 40px; }
+        .social-row a { color: #fff; font-size: 28px; opacity: 0.3; transition: 0.4s; }
+        .social-row a:hover { opacity: 1; transform: translateY(-10px); }
+        .copy { font-size: 11px; color: #333; letter-spacing: 4px; font-weight: 700; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+    <!-- PROFESSIONAL PRELOADER -->
+    <div id="loader">
+        <div class="load-info">Ω ACCESSING ENCRYPTED VAULT</div>
+        <div class="bar-bg"><div class="bar-line" id="loaderLine"></div></div>
+    </div>
+
+    <div id="mainBg"></div>
+    <div class="smoke-overlay"></div>
+
+    <header id="h">
+        <div class="logo">FFHXZONE</div>
+        <div class="online-box"><span style="width:6px; height:6px; background:var(--green); border-radius:50%"></span> <span id="vCount">1,842</span> ONLINE</div>
+    </header>
+
+    <div class="top-ticker" id="t">
+        <div class="ticker-move">
+            SYSTEM STATUS: SECURE • BYPASS v2.5 ACTIVE • ANTI-BAN PROTECTION ON • INSTANT KEY ACTIVATION • NO LOGIN REQUIRED • RANK PUSH SEASON 34 READY • BOOST YOUR PERFORMANCE 🚀 •
+        </div>
+    </div>
+
+    <div id="sales-popup">
+        <i class="fas fa-check-circle" style="color:var(--green); font-size:20px;"></i>
+        <div class="popup-info"><b id="pUser">Rahul Verma</b><span id="pMsg">Bought Advanced Android</span></div>
+    </div>
+
+    <div class="intro-layer">
+        <div class="intro-wrap" id="zoomIntro"><img id="carImg" src="" alt="Intro"></div>
+    </div>
+
+    <div class="intro-spacer" id="introTrigger"></div>
+
+    <div class="container" id="c">
+        <!-- 8 Products -->
+        <section class="scene"><div class="product-card" onmousemove="tilt(event, this)" onmouseleave="resetTilt(this)"><i class="fab fa-android"></i><h1>BASIC<br>ANDROID</h1><button class="btn-view" onclick="showDetails('android_basic', 'BASIC ANDROID PANEL')">VIEW DETAILS</button></div></section>
+        <section class="scene"><div class="product-card" onmousemove="tilt(event, this)" onmouseleave="resetTilt(this)"><i class="fab fa-android"></i><h1>ADVANCED<br>ANDROID</h1><button class="btn-view" onclick="showDetails('android_adv', 'ADVANCED ANDROID PANEL')">VIEW DETAILS</button></div></section>
+        <section class="scene"><div class="product-card" onmousemove="tilt(event, this)" onmouseleave="resetTilt(this)"><i class="fab fa-apple"></i><h1>BASIC<br>IOS</h1><button class="btn-view" onclick="showDetails('ios_basic', 'BASIC IOS PANEL')">VIEW DETAILS</button></div></section>
+        <section class="scene"><div class="product-card" onmousemove="tilt(event, this)" onmouseleave="resetTilt(this)"><i class="fab fa-apple"></i><h1>ADVANCED<br>IOS</h1><button class="btn-view" onclick="showDetails('ios_adv', 'ADVANCED IOS PANEL')">VIEW DETAILS</button></div></section>
+        <section class="scene"><div class="product-card" onmousemove="tilt(event, this)" onmouseleave="resetTilt(this)"><i class="fas fa-desktop"></i><h1>BASIC<br>PC</h1><button class="btn-view" onclick="showDetails('pc_basic', 'BASIC PC PANEL')">VIEW DETAILS</button></div></section>
+        <section class="scene"><div class="product-card" onmousemove="tilt(event, this)" onmouseleave="resetTilt(this)"><i class="fas fa-desktop"></i><h1>ADVANCED<br>PC</h1><button class="btn-view" onclick="showDetails('pc_adv', 'ADVANCED PC PANEL')">VIEW DETAILS</button></div></section>
+        <section class="scene"><div class="product-card" onmousemove="tilt(event, this)" onmouseleave="resetTilt(this)"><i class="fas fa-server"></i><h1>BASIC<br>PROXY</h1><button class="btn-view" onclick="showDetails('proxy_basic', 'BASIC PROXY SERVER')">VIEW DETAILS</button></div></section>
+        <section class="scene"><div class="product-card" onmousemove="tilt(event, this)" onmouseleave="resetTilt(this)"><i class="fas fa-server"></i><h1>ADVANCED<br>PROXY</h1><button class="btn-view" onclick="showDetails('proxy_adv', 'ADVANCED PROXY SERVER')">VIEW DETAILS</button></div></section>
+
+        <footer class="footer">
+            <div class="social-row">
+                <a href="#" id="wa"><i class="fab fa-whatsapp"></i></a>
+                <a href="#" id="tg"><i class="fab fa-telegram"></i></a>
+                <a href="#" id="yt"><i class="fab fa-youtube"></i></a>
+                <a href="#" id="ig"><i class="fab fa-instagram"></i></a>
+            </div>
+            <p class="copy">FFHXZONE @ 2024 ALL RESERVED</p>
+        </footer>
+    </div>
+
+    <!-- MODALS -->
+    <div id="detailModal" class="full-modal">
+        <div class="detail-card">
+            <p onclick="closeAll()" style="cursor:pointer; letter-spacing:5px; opacity:0.3; margin-bottom:30px; font-weight:900;">[ BACK ]</p>
+            
+            <!-- VIDEO ON TOP -->
+            <div class="video-player" id="videoBox"><iframe id="previewVid" src="" allow="autoplay"></iframe></div>
+
+            <!-- URGENCY TIMER -->
+            <div class="urgency-timer">
+                <div class="timer-text">⚠️ RESERVATION EXPIRES IN:</div>
+                <div class="timer-clock" id="clock">09:59</div>
+            </div>
+
+            <h1 id="detTitle">PRODUCT</h1>
+            <div class="price-tag" id="detPrice">₹0</div>
+            <div class="desc-box" id="detDesc">Loading Product meta...</div>
+            <button class="btn-view" style="width:100%; border-radius:15px;" onclick="openPayment()">GET INSTANT ACCESS</button>
+        </div>
+    </div>
+
+    <div id="payModal" class="pay-modal">
+        <div class="pay-box">
+            <h1 style="font-family:'Oswald'; margin-bottom:10px; color:var(--white);">CHECKOUT</h1>
+            <h2 id="pPrice" style="margin-bottom:20px; font-style:italic; color:var(--gold);">₹0</h2>
+            <div class="qr-frame"><img id="pQrImg" src=""></div>
+            <button class="upi-btn" onclick="payVia()">Pay via PhonePe / GPay / Paytm</button>
+            <input type="text" id="custName" placeholder="IDENTIFY (YOUR NAME)">
+            <input type="text" id="custUTR" placeholder="TRANSACTION UTR / ID">
+            <button class="btn-view" style="width:100%; border-radius:15px;" onclick="submit()">VERIFY & ACTIVATE</button>
+            <p onclick="closeAll()" style="margin-top:20px; color:red; cursor:pointer; font-size:10px; font-weight:900;">ABORT</p>
+        </div>
+    </div>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        // 1. OMEGA LOADER ENGINE
+        window.onload = () => {
+            gsap.to("#loaderLine", { duration: 1.8, left: "0%", ease: "power2.inOut" });
+            setTimeout(() => {
+                gsap.to("#loader", { duration: 0.8, opacity: 0, onComplete: () => {
+                    document.getElementById('loader').style.display = 'none';
+                    gsap.to("#h, #t, #c", { duration: 1, opacity: 1, stagger: 0.2 });
+                }});
+            }, 2200);
+        };
+
+        // 2. MAGNETIC 3D TILT EFFECT
+        function tilt(e, el) {
+            const rect = el.getBoundingClientRect();
+            const x = e.clientX - rect.left - rect.width / 2;
+            const y = e.clientY - rect.top - rect.height / 2;
+            gsap.to(el, { duration: 0.5, rotateY: x / 10, rotateX: -y / 10, ease: "power2.out" });
+        }
+        function resetTilt(el) { gsap.to(el, { duration: 0.8, rotateY: 0, rotateX: 0, ease: "elastic.out(1, 0.3)" }); }
+
+        // 3. INTRO ZOOM
+        let introTl = gsap.timeline({ scrollTrigger: { trigger: "#introTrigger", start: "top top", end: "bottom top", scrub: 1.2 } });
+        introTl.to("#zoomIntro", { scale: 3, opacity: 1, ease: "none" }).to("#zoomIntro", { scale: 6, opacity: 0, duration: 0.4 });
+
+        // 4. DYNAMIC PSYCHOLOGY
+        setInterval(() => { document.getElementById('vCount').innerText = Math.floor(Math.random() * (2000 - 1750) + 1750).toLocaleString(); }, 3000);
+        
+        const names = ["Mohan Singh", "Rahul Verma", "Ankit Jha", "Vikram Rathore", "Sahil Khan", "Deepak Pal", "Aman Gupta", "Vivek Jaiswal"];
+        const prods = ["Advanced Android", "iOS Gold VIP", "PC Ultra Mod", "Premium Proxy"];
+        function showSale() {
+            document.getElementById('pUser').innerText = names[Math.floor(Math.random()*names.length)];
+            document.getElementById('pMsg').innerText = "Bought " + prods[Math.floor(Math.random()*prods.length)];
+            gsap.to("#sales-popup", { x: 0, duration: 0.5, ease: "back.out" });
+            setTimeout(() => { gsap.to("#sales-popup", { x: "-150%", duration: 0.5 }); }, 3000);
+        }
+        setInterval(showSale, 8000);
+
+        // URGENCY TIMER LOGIC
+        function startTimer() {
+            let m = 9, s = 59;
+            setInterval(() => {
+                s--; if(s < 0) { s = 59; m--; }
+                if(m < 0) { m = 9; s = 59; }
+                document.getElementById('clock').innerText = `${m < 10 ? '0'+m : m}:${s < 10 ? '0'+s : s}`;
+            }, 1000);
+        }
+        startTimer();
+
+        // FIREBASE
+        const firebaseConfig = {
+          apiKey: "AIzaSyBbGe-Dn4l12QBP6DeeRMhSDglE9ylIJ70",
+          authDomain: "tufan-store-7257c.firebaseapp.com",
+          projectId: "tufan-store-7257c",
+          storageBucket: "tufan-store-7257c.firebasestorage.app",
+          messagingSenderId: "201253233343",
+          appId: "1:201253233343:web:8225ce722992148fe31c0a"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        let upi = ""; let active = { id:'', title:'', price:0 };
+
+        db.collection("settings").doc("config").onSnapshot(doc => {
+            if(doc.exists) {
+                let d = doc.data();
+                document.getElementById('wa').href = d.whatsapp || "#";
+                document.getElementById('tg').href = d.telegram || "#";
+                document.getElementById('yt').href = d.youtube || "#";
+                document.getElementById('ig').href = d.instagram || "#";
+                document.getElementById('carImg').src = d.car_url || "";
+                if(d.bg_url) document.getElementById('mainBg').style.backgroundImage = `url('${d.bg_url}')`;
+                upi = d.upi_id;
+            }
+        });
+
+        async function showDetails(id, title) {
+            active.id = id; active.title = title;
+            document.getElementById('detTitle').innerText = title;
+            const doc = await db.collection("panel_config").doc(id).get();
+            if(doc.exists) {
+                let d = doc.data();
+                active.price = d.price || 0;
+                document.getElementById('detPrice').innerText = "₹" + active.price;
+                document.getElementById('detDesc').innerText = d.desc || "Elite Encryption Active.";
+                if(d.video) {
+                    document.getElementById('previewVid').src = `${d.video}?autoplay=1&mute=1&loop=1&playlist=${d.video.split('/').pop()}`;
+                    document.getElementById('videoBox').style.display = 'block';
+                } else { document.getElementById('videoBox').style.display = 'none'; }
+            }
+            document.getElementById('detailModal').style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function openPayment() {
+            db.collection("panel_config").doc(active.id).get().then(doc => {
+                if(doc.exists) document.getElementById('pQrImg').src = doc.data().qr;
+                document.getElementById('pPrice').innerText = "₹" + active.price;
+                document.getElementById('payModal').style.display = 'flex';
+            });
+        }
+
+        function closeAll() { document.querySelectorAll('.full-modal, .pay-modal').forEach(m => m.style.display='none'); document.body.style.overflow='auto'; document.getElementById('previewVid').src = ""; }
+        function payVia() { window.location.href = `upi://pay?pa=${upi}&pn=FFHXZONE&am=${active.price}&cu=INR&tn=Order_${active.title}`; }
+        function submit() {
+            let n = document.getElementById('custName').value; let u = document.getElementById('custUTR').value;
+            if(!n || !u) return alert("Fill Name & UTR!");
+            db.collection("orders").add({ username: n, product: active.title, price: active.price, utr: u, status: 'pending', date: new Date() })
+            .then(() => { alert("SUCCESS: TRANSACTION PENDING!"); closeAll(); });
+        }
+    </script>
+</body>
+</html>
